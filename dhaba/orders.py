@@ -70,6 +70,32 @@ def set_status(order: Order, status: str) -> None:
     logger.info("Order %s status changed to %s", order.id, status)
 
 
+def cancel_order(user: User, order_id: int) -> Order:
+    """Cancel a customer's own order if it is still placed."""
+    with connect() as db:
+        row = db.execute(
+            "SELECT id, user_id, dish, quantity, total, status "
+            "FROM orders WHERE id = ?",
+            (order_id,),
+        ).fetchone()
+        if row is None:
+            raise BadOrder("Order not found")
+        if row["user_id"] != user.id:
+            raise BadOrder("Cannot cancel someone else's order")
+        if row["status"] != "placed":
+            raise BadOrder("Only placed orders can be cancelled")
+
+        db.execute(
+            "UPDATE orders SET status = 'cancelled' WHERE id = ?",
+            (order_id,),
+        )
+
+    order = Order(**dict(row))
+    order.status = "cancelled"
+    logger.info("Cancelled order %s for user %s", order.id, user.id)
+    return order
+
+
 def all_orders() -> Iterator[Order]:
     """Give one order at a time, so a big table does not fill the memory."""
     with connect() as db:

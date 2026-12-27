@@ -37,3 +37,28 @@ def test_status_is_saved(sara):
     order = orders.place_order(sara, "chai")
     orders.set_status(order, "paid")
     assert orders.orders_of(sara)[0].status == "paid"
+
+
+def test_customer_can_cancel_own_placed_order(sara):
+    order = orders.place_order(sara, "chai")
+
+    cancelled = orders.cancel_order(sara, order.id)
+
+    assert cancelled.status == "cancelled"
+    assert orders.orders_of(sara)[0].status == "cancelled"
+
+
+def test_customer_cannot_cancel_paid_order(sara):
+    order = orders.place_order(sara, "chai")
+    orders.set_status(order, "paid")
+
+    with pytest.raises(BadOrder, match="placed"):
+        orders.cancel_order(sara, order.id)
+
+
+def test_customer_cannot_cancel_another_users_order(sara):
+    ali = accounts.register("ali", "naan-lover-99")
+    ali_order = orders.place_order(ali, "naan")
+
+    with pytest.raises(BadOrder, match="someone else's"):
+        orders.cancel_order(sara, ali_order.id)

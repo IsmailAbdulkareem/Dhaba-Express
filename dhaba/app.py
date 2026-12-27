@@ -72,6 +72,18 @@ async def my_orders(session: Session) -> str:
     )
 
 
+@command("cancel")
+async def cancel(session: Session, order_id: str) -> str:
+    user = session.require_user()
+    try:
+        amount = int(order_id)
+    except (TypeError, ValueError):
+        raise BadOrder("Order ID must be a whole number")
+
+    cancelled = orders.cancel_order(user, amount)
+    return f"Order #{cancelled.id} cancelled"
+
+
 @command("cook")
 async def cook(session: Session) -> str:
     session.require_user()

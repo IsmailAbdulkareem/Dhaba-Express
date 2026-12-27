@@ -27,6 +27,19 @@ def test_wrong_input_never_crashes_the_app():
         assert isinstance(send(session, line), str)
 
 
+def test_cancel_command_uses_ownership_and_status_rules():
+    session = app.Session()
+    session.user = accounts.register("sara", "chai-lover-99")
+    placed = orders.place_order(session.user, "chai")
+
+    assert "cancelled" in send(session, f"cancel {placed.id}")
+
+    another = app.Session()
+    another.user = accounts.register("ali", "naan-lover-99")
+    ali_order = orders.place_order(another.user, "naan")
+    assert "someone else's" in send(session, f"cancel {ali_order.id}")
+
+
 def test_report_counts_only_delivered_money(tmp_path):
     sara = accounts.register("sara", "chai-lover-99")
     orders.set_status(orders.place_order(sara, "chai", 2), "delivered")
